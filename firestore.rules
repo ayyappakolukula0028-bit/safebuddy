@@ -1,0 +1,428 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net — default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPastTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'ayyappaswamy0028@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+
+    function isValidAppConfig(data) {
+      return data.videoRewardAmount is number && data.videoRewardAmount >= 0 && data.videoRewardAmount <= 1000 &&
+             data.referralBonusAmount is number && data.referralBonusAmount >= 0 && data.referralBonusAmount <= 2000 &&
+             data.withdrawalFeePercent is number && data.withdrawalFeePercent >= 0 && data.withdrawalFeePercent <= 50 &&
+             data.minWithdrawalAmount is number && data.minWithdrawalAmount >= 1 && data.minWithdrawalAmount <= 50000 &&
+             data.dailyVideoCap is number && data.dailyVideoCap >= 1 && data.dailyVideoCap <= 100 &&
+             data.availableRewardPool is number && data.availableRewardPool >= 0 && data.availableRewardPool <= 100000000 &&
+             data.totalPoolDisbursed is number && data.totalPoolDisbursed >= 0 && data.totalPoolDisbursed <= 100000000 &&
+             data.demoModeEnabled is bool &&
+             data.payoutProviderName is string && data.payoutProviderName.size() >= 1 && data.payoutProviderName.size() <= 80 &&
+             isValidPastTimestamp(data.updatedAt);
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 20)) &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 200)) &&
+             (!('upiId' in data) || (data.upiId is string && data.upiId.size() <= 80)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.referralCode is string && data.referralCode.size() >= 4 && data.referralCode.size() <= 24 &&
+             data.availableBalance is number && data.availableBalance >= 0 && data.availableBalance <= 10000000 &&
+             data.pendingBalance is number && data.pendingBalance >= 0 && data.pendingBalance <= 10000000 &&
+             data.totalEarnings is number && data.totalEarnings >= 0 && data.totalEarnings <= 10000000 &&
+             data.referralBonus is number && data.referralBonus >= 0 && data.referralBonus <= 10000000 &&
+             data.videosWatched is number && data.videosWatched >= 0 && data.videosWatched <= 1000000 &&
+             data.kycStatus in ['NOT_SUBMITTED', 'PENDING_VERIFICATION', 'VERIFIED', 'REJECTED'] &&
+             data.role in ['USER', 'ADMIN'] &&
+             data.blocked is bool &&
+             isValidPastTimestamp(data.createdAt) &&
+             isValidPastTimestamp(data.updatedAt);
+    }
+
+    function isValidVideo(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 500 &&
+             data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 60 &&
+             data.creatorHandle is string && data.creatorHandle.size() >= 2 && data.creatorHandle.size() <= 40 &&
+             data.category is string && data.category.size() >= 2 && data.category.size() <= 30 &&
+             data.assetKey is string && data.assetKey.size() >= 1 && data.assetKey.size() <= 80 &&
+             (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 500)) &&
+             data.durationSeconds is number && data.durationSeconds >= 5 && data.durationSeconds <= 300 &&
+             data.rewardAmount is number && data.rewardAmount >= 0 && data.rewardAmount <= 1000 &&
+             data.baseLikes is number && data.baseLikes >= 0 && data.baseLikes <= 10000000 &&
+             data.baseShares is number && data.baseShares >= 0 && data.baseShares <= 10000000 &&
+             data.active is bool &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+             isValidPastTimestamp(data.createdAt) &&
+             isValidPastTimestamp(data.updatedAt);
+    }
+
+    function isValidVideoLike(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.videoId is string && data.videoId.size() >= 1 && data.videoId.size() <= 128 &&
+             isValidPastTimestamp(data.createdAt);
+    }
+
+    function isValidFollow(data) {
+      return data.followerId is string && data.followerId.size() >= 1 && data.followerId.size() <= 128 &&
+             data.creatorHandle is string && data.creatorHandle.size() >= 2 && data.creatorHandle.size() <= 40 &&
+             data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 60 &&
+             isValidPastTimestamp(data.createdAt);
+    }
+
+    function isValidWatchClaim(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.videoId is string && data.videoId.size() >= 1 && data.videoId.size() <= 128 &&
+             data.videoTitle is string && data.videoTitle.size() >= 1 && data.videoTitle.size() <= 120 &&
+             data.watchedPercent is number && data.watchedPercent >= 0 && data.watchedPercent <= 100 &&
+             data.elapsedSeconds is number && data.elapsedSeconds >= 0 && data.elapsedSeconds <= 3600 &&
+             data.requiredSeconds is number && data.requiredSeconds >= 5 && data.requiredSeconds <= 300 &&
+             data.rewardAmount is number && data.rewardAmount >= 1 && data.rewardAmount <= 1000 &&
+             data.status in ['PENDING_VERIFICATION', 'VERIFIED', 'FRAUD_FLAGGED', 'REJECTED'] &&
+             data.deviceFingerprint is string && data.deviceFingerprint.size() >= 4 && data.deviceFingerprint.size() <= 128 &&
+             (!('reviewNote' in data) || (data.reviewNote is string && data.reviewNote.size() <= 300)) &&
+             isValidPastTimestamp(data.createdAt) &&
+             isValidPastTimestamp(data.updatedAt);
+    }
+
+    function isValidReferral(data) {
+      return data.referredUserId is string && data.referredUserId.size() >= 1 && data.referredUserId.size() <= 128 &&
+             data.referredName is string && data.referredName.size() >= 1 && data.referredName.size() <= 80 &&
+             data.referrerCode is string && data.referrerCode.size() >= 4 && data.referrerCode.size() <= 24 &&
+             (!('referrerUid' in data) || (data.referrerUid is string && data.referrerUid.size() <= 128)) &&
+             data.bonusAmount is number && data.bonusAmount >= 1 && data.bonusAmount <= 1000 &&
+             data.status in ['PENDING_REVIEW', 'VERIFIED', 'FLAGGED_FRAUD', 'REJECTED'] &&
+             (!('reviewNote' in data) || (data.reviewNote is string && data.reviewNote.size() <= 300)) &&
+             isValidPastTimestamp(data.createdAt) &&
+             isValidPastTimestamp(data.updatedAt);
+    }
+
+    function isValidKyc(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.legalName is string && data.legalName.size() >= 2 && data.legalName.size() <= 100 &&
+             data.documentType in ['PAN', 'AADHAAR_MASKED', 'PASSPORT', 'DRIVING_LICENSE'] &&
+             data.maskedIdLast4 is string && data.maskedIdLast4.size() == 4 &&
+             (!('panLast4' in data) || (data.panLast4 is string && data.panLast4.size() <= 10)) &&
+             (!('documentUriRef' in data) || (data.documentUriRef is string && data.documentUriRef.size() <= 300)) &&
+             data.status in ['PENDING_VERIFICATION', 'VERIFIED', 'REJECTED'] &&
+             (!('reviewNote' in data) || (data.reviewNote is string && data.reviewNote.size() <= 300)) &&
+             isValidPastTimestamp(data.createdAt) &&
+             isValidPastTimestamp(data.updatedAt);
+    }
+
+    function isValidWithdrawal(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.method in ['UPI', 'BANK_TRANSFER', 'WALLET_PAYTM', 'WALLET_PHONEPE'] &&
+             data.maskedDestination is string && data.maskedDestination.size() >= 4 && data.maskedDestination.size() <= 80 &&
+             data.accountHolderName is string && data.accountHolderName.size() >= 2 && data.accountHolderName.size() <= 100 &&
+             data.grossAmount is number && data.grossAmount >= 100 && data.grossAmount <= 50000 &&
+             data.feePercent is number && data.feePercent == 10 &&
+             data.feeAmount is number && data.feeAmount >= 0 &&
+             data.netAmount is number && data.netAmount >= 0 &&
+             data.feeAmount >= (data.grossAmount * 0.1 - 0.5) && data.feeAmount <= (data.grossAmount * 0.1 + 0.5) &&
+             data.netAmount >= (data.grossAmount - data.feeAmount - 0.1) && data.netAmount <= (data.grossAmount - data.feeAmount + 0.1) &&
+             data.status in ['PENDING_REVIEW', 'SIMULATED_PAYOUT_COMPLETED', 'REJECTED'] &&
+             data.providerStatus in ['AWAITING_PROVIDER_CONFIRMATION', 'DEMO_SIMULATED', 'REJECTED_BY_REVIEW'] &&
+             data.payoutMode == 'SIMULATED_DEMO' &&
+             (!('reviewNote' in data) || (data.reviewNote is string && data.reviewNote.size() <= 300)) &&
+             isValidPastTimestamp(data.createdAt) &&
+             isValidPastTimestamp(data.updatedAt);
+    }
+
+    function isValidTransaction(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.type in ['VIDEO_REWARD', 'REFERRAL_BONUS', 'WITHDRAWAL_REQUEST', 'WITHDRAWAL_FEE', 'ADJUSTMENT'] &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             data.subtitle is string && data.subtitle.size() >= 1 && data.subtitle.size() <= 200 &&
+             data.amount is number && data.amount >= 0 && data.amount <= 1000000 &&
+             data.creditFlag is bool &&
+             data.referenceId is string && data.referenceId.size() >= 1 && data.referenceId.size() <= 128 &&
+             data.status in ['VERIFIED', 'SIMULATED_DEMO', 'PENDING', 'REJECTED'] &&
+             isValidPastTimestamp(data.createdAt);
+    }
+
+    function isValidNotification(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             data.body is string && data.body.size() >= 2 && data.body.size() <= 400 &&
+             data.category in ['REWARD', 'REFERRAL', 'WALLET', 'KYC', 'SYSTEM'] &&
+             data.readFlag is bool &&
+             isValidPastTimestamp(data.createdAt) &&
+             isValidPastTimestamp(data.updatedAt);
+    }
+
+    function isValidSupportTicket(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 150 &&
+             data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 120 &&
+             data.message is string && data.message.size() >= 10 && data.message.size() <= 1000 &&
+             data.status in ['OPEN', 'IN_REVIEW', 'RESOLVED'] &&
+             (!('adminReply' in data) || (data.adminReply is string && data.adminReply.size() <= 1000)) &&
+             isValidPastTimestamp(data.createdAt) &&
+             isValidPastTimestamp(data.updatedAt);
+    }
+
+    // --- COLLECTION RULES ---
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    match /appConfig/{configId} {
+      allow get: if isSignedIn() && isValidId(configId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(configId) &&
+                       incoming().keys().hasAll(['videoRewardAmount', 'referralBonusAmount', 'withdrawalFeePercent', 'minWithdrawalAmount', 'dailyVideoCap', 'availableRewardPool', 'totalPoolDisbursed', 'demoModeEnabled', 'payoutProviderName', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['videoRewardAmount', 'referralBonusAmount', 'withdrawalFeePercent', 'minWithdrawalAmount', 'dailyVideoCap', 'availableRewardPool', 'totalPoolDisbursed', 'demoModeEnabled', 'payoutProviderName', 'updatedAt']) &&
+                       isValidAppConfig(incoming());
+      allow update: if isAdmin() && isValidId(configId) &&
+                       isValidAppConfig(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['videoRewardAmount', 'referralBonusAmount', 'withdrawalFeePercent', 'minWithdrawalAmount', 'dailyVideoCap', 'availableRewardPool', 'totalPoolDisbursed', 'demoModeEnabled', 'payoutProviderName', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      // Users register strictly at zero balance and USER role — impossible to forge balances or admin role
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'referralCode', 'availableBalance', 'pendingBalance', 'totalEarnings', 'referralBonus', 'videosWatched', 'kycStatus', 'role', 'blocked', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'phone', 'bio', 'upiId', 'photoUrl', 'referralCode', 'availableBalance', 'pendingBalance', 'totalEarnings', 'referralBonus', 'videosWatched', 'kycStatus', 'role', 'blocked', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().availableBalance == 0 &&
+                       incoming().pendingBalance == 0 &&
+                       incoming().totalEarnings == 0 &&
+                       incoming().referralBonus == 0 &&
+                       incoming().videosWatched == 0 &&
+                       incoming().kycStatus == 'NOT_SUBMITTED' &&
+                       incoming().role == 'USER' &&
+                       incoming().blocked == false;
+
+      // Wallet balance, pendingBalance, totalEarnings, referralBonus, kycStatus, role, blocked are STRICTLY admin/server-only
+      allow update: if isSignedIn() && isValidId(userId) && isValidUserProfile(incoming()) && (
+                       (isAdmin() && incoming().userId == existing().userId && incoming().createdAt == existing().createdAt) ||
+                       (isOwner(userId) &&
+                        incoming().userId == existing().userId &&
+                        incoming().createdAt == existing().createdAt &&
+                        incoming().availableBalance == existing().availableBalance &&
+                        incoming().pendingBalance == existing().pendingBalance &&
+                        incoming().totalEarnings == existing().totalEarnings &&
+                        incoming().referralBonus == existing().referralBonus &&
+                        incoming().videosWatched == existing().videosWatched &&
+                        incoming().kycStatus == existing().kycStatus &&
+                        incoming().role == existing().role &&
+                        incoming().blocked == existing().blocked &&
+                        incoming().referralCode == existing().referralCode &&
+                        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'bio', 'upiId', 'photoUrl', 'updatedAt']))
+                     );
+
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /videos/{videoId} {
+      allow get: if isSignedIn() && isValidId(videoId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(videoId) &&
+                       incoming().keys().hasAll(['title', 'description', 'creatorName', 'creatorHandle', 'category', 'assetKey', 'durationSeconds', 'rewardAmount', 'baseLikes', 'baseShares', 'active', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'description', 'creatorName', 'creatorHandle', 'category', 'assetKey', 'videoUrl', 'durationSeconds', 'rewardAmount', 'baseLikes', 'baseShares', 'active', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       isValidVideo(incoming());
+      allow update: if isAdmin() && isValidId(videoId) &&
+                       isValidVideo(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'creatorName', 'creatorHandle', 'category', 'assetKey', 'videoUrl', 'durationSeconds', 'rewardAmount', 'baseLikes', 'baseShares', 'active', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(videoId);
+
+      match /likes/{userId} {
+        allow get: if isSignedIn() && isValidId(videoId) && isValidId(userId);
+        allow list: if isSignedIn() && isValidId(videoId);
+        allow create: if isSignedIn() && isValidId(videoId) && isValidId(userId) &&
+                         userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'videoId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'videoId', 'createdAt']) &&
+                         isValidVideoLike(incoming()) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().videoId == videoId &&
+                         exists(/databases/$(database)/documents/videos/$(videoId));
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(videoId) && isValidId(userId) && (userId == request.auth.uid || isAdmin());
+      }
+    }
+
+    match /follows/{followId} {
+      allow get: if isSignedIn() && isValidId(followId) && (existing().followerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.followerId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(followId) &&
+                       incoming().keys().hasAll(['followerId', 'creatorHandle', 'creatorName', 'createdAt']) &&
+                       incoming().keys().hasOnly(['followerId', 'creatorHandle', 'creatorName', 'createdAt']) &&
+                       isValidFollow(incoming()) &&
+                       incoming().followerId == request.auth.uid &&
+                       followId == request.auth.uid + '_' + incoming().creatorHandle;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(followId) && (existing().followerId == request.auth.uid || isAdmin());
+    }
+
+    match /watchClaims/{claimId} {
+      allow get: if isSignedIn() && isValidId(claimId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      // Deterministic ID {uid}_{videoId} prevents duplicate reward claims structurally
+      allow create: if isSignedIn() && isValidId(claimId) &&
+                       incoming().keys().hasAll(['userId', 'videoId', 'videoTitle', 'watchedPercent', 'elapsedSeconds', 'requiredSeconds', 'rewardAmount', 'status', 'deviceFingerprint', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'videoId', 'videoTitle', 'watchedPercent', 'elapsedSeconds', 'requiredSeconds', 'rewardAmount', 'status', 'deviceFingerprint', 'reviewNote', 'createdAt', 'updatedAt']) &&
+                       isValidWatchClaim(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       claimId == request.auth.uid + '_' + incoming().videoId &&
+                       incoming().status == 'PENDING_VERIFICATION' &&
+                       incoming().watchedPercent >= 95 &&
+                       incoming().elapsedSeconds >= incoming().requiredSeconds &&
+                       exists(/databases/$(database)/documents/videos/$(incoming().videoId));
+      allow update: if isAdmin() && isValidId(claimId) &&
+                       isValidWatchClaim(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().videoId == existing().videoId &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().status == 'PENDING_VERIFICATION' &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewNote', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(claimId);
+    }
+
+    match /referrals/{referredUserId} {
+      allow get: if isSignedIn() && isValidId(referredUserId) && (referredUserId == request.auth.uid || existing().referrerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.referredUserId == request.auth.uid || resource.data.referrerUid == request.auth.uid || isAdmin());
+      // Deterministic ID = referredUserId guarantees at most 1 referral record per new account
+      allow create: if isSignedIn() && isValidId(referredUserId) &&
+                       referredUserId == request.auth.uid &&
+                       incoming().keys().hasAll(['referredUserId', 'referredName', 'referrerCode', 'bonusAmount', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['referredUserId', 'referredName', 'referrerCode', 'referrerUid', 'bonusAmount', 'status', 'reviewNote', 'createdAt', 'updatedAt']) &&
+                       isValidReferral(incoming()) &&
+                       incoming().referredUserId == request.auth.uid &&
+                       (!('referrerUid' in incoming()) || incoming().referrerUid != request.auth.uid) &&
+                       incoming().status == 'PENDING_REVIEW';
+      allow update: if isAdmin() && isValidId(referredUserId) &&
+                       isValidReferral(incoming()) &&
+                       incoming().referredUserId == existing().referredUserId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['referrerUid', 'status', 'reviewNote', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(referredUserId);
+    }
+
+    match /kycSubmissions/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'legalName', 'documentType', 'maskedIdLast4', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'legalName', 'documentType', 'maskedIdLast4', 'panLast4', 'documentUriRef', 'status', 'reviewNote', 'createdAt', 'updatedAt']) &&
+                       isValidKyc(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'PENDING_VERIFICATION';
+      allow update: if isSignedIn() && isValidId(userId) && isValidKyc(incoming()) && (
+                       (isAdmin() && incoming().userId == existing().userId && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewNote', 'updatedAt'])) ||
+                       (isOwner(userId) && existing().status == 'REJECTED' && incoming().status == 'PENDING_VERIFICATION' && incoming().userId == existing().userId && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['legalName', 'documentType', 'maskedIdLast4', 'panLast4', 'documentUriRef', 'status', 'updatedAt']))
+                     );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /withdrawals/{withdrawalId} {
+      allow get: if isSignedIn() && isValidId(withdrawalId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      // Strictly enforces 10% withdrawal fee math and SIMULATED_DEMO labeling on client requests
+      allow create: if isSignedIn() && isValidId(withdrawalId) &&
+                       incoming().keys().hasAll(['userId', 'method', 'maskedDestination', 'accountHolderName', 'grossAmount', 'feePercent', 'feeAmount', 'netAmount', 'status', 'providerStatus', 'payoutMode', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'method', 'maskedDestination', 'accountHolderName', 'grossAmount', 'feePercent', 'feeAmount', 'netAmount', 'status', 'providerStatus', 'payoutMode', 'reviewNote', 'createdAt', 'updatedAt']) &&
+                       isValidWithdrawal(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'PENDING_REVIEW' &&
+                       incoming().providerStatus == 'AWAITING_PROVIDER_CONFIRMATION' &&
+                       incoming().payoutMode == 'SIMULATED_DEMO';
+      allow update: if isAdmin() && isValidId(withdrawalId) &&
+                       isValidWithdrawal(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().status == 'PENDING_REVIEW' &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'providerStatus', 'reviewNote', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(withdrawalId);
+    }
+
+    match /transactions/{txId} {
+      allow get: if isSignedIn() && isValidId(txId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      // Only admin / server can append to immutable ledger; never editable or deletable
+      allow create: if isAdmin() && isValidId(txId) &&
+                       incoming().keys().hasAll(['userId', 'type', 'title', 'subtitle', 'amount', 'creditFlag', 'referenceId', 'status', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'type', 'title', 'subtitle', 'amount', 'creditFlag', 'referenceId', 'status', 'createdAt']) &&
+                       isValidTransaction(incoming());
+      allow update, delete: if false;
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAdmin() && isValidId(notificationId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'body', 'category', 'readFlag', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'body', 'category', 'readFlag', 'createdAt', 'updatedAt']) &&
+                       isValidNotification(incoming());
+      allow update: if isSignedIn() && isValidId(notificationId) && isValidNotification(incoming()) && (
+                       (isAdmin() && incoming().userId == existing().userId && incoming().createdAt == existing().createdAt) ||
+                       (existing().userId == request.auth.uid && incoming().userId == existing().userId && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['readFlag', 'updatedAt']))
+                     );
+      allow delete: if isAdmin() && isValidId(notificationId);
+    }
+
+    match /supportTickets/{ticketId} {
+      allow get: if isSignedIn() && isValidId(ticketId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(ticketId) &&
+                       incoming().keys().hasAll(['userId', 'userEmail', 'subject', 'message', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userEmail', 'subject', 'message', 'status', 'adminReply', 'createdAt', 'updatedAt']) &&
+                       isValidSupportTicket(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'OPEN';
+      allow update: if isAdmin() && isValidId(ticketId) &&
+                       isValidSupportTicket(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminReply', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(ticketId);
+    }
+  }
+}

@@ -1,0 +1,376 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Server-managed allowlist of admin user UIDs.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "Verified admin email address." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()." }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Business funding pool, reward rates, withdrawal fee percentage, and demo mode flags.",
+      "type": "object",
+      "properties": {
+        "videoRewardAmount": { "type": "number", "description": "Reward per verified completed video in INR." },
+        "referralBonusAmount": { "type": "number", "description": "Bonus per verified referral in INR." },
+        "withdrawalFeePercent": { "type": "number", "description": "Proposed withdrawal fee percentage (10)." },
+        "minWithdrawalAmount": { "type": "number", "description": "Minimum withdrawal request amount in INR." },
+        "dailyVideoCap": { "type": "number", "description": "Max eligible paid videos per user per day." },
+        "availableRewardPool": { "type": "number", "description": "Remaining funded reward pool in INR." },
+        "totalPoolDisbursed": { "type": "number", "description": "Total rewards disbursed from pool in INR." },
+        "demoModeEnabled": { "type": "boolean", "description": "True when payouts run in simulated demo mode." },
+        "payoutProviderName": { "type": "string", "description": "Approved payout provider label or Demo Simulator." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client writes FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "videoRewardAmount",
+        "referralBonusAmount",
+        "withdrawalFeePercent",
+        "minWithdrawalAmount",
+        "dailyVideoCap",
+        "availableRewardPool",
+        "totalPoolDisbursed",
+        "demoModeEnabled",
+        "payoutProviderName",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile and strictly protected wallet balances (admin/server writable only).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "bio": { "type": "string" },
+        "upiId": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "referralCode": { "type": "string" },
+        "availableBalance": { "type": "number" },
+        "pendingBalance": { "type": "number" },
+        "totalEarnings": { "type": "number" },
+        "referralBonus": { "type": "number" },
+        "videosWatched": { "type": "number" },
+        "kycStatus": { "type": "string", "enum": ["NOT_SUBMITTED", "PENDING_VERIFICATION", "VERIFIED", "REJECTED"] },
+        "role": { "type": "string", "enum": ["USER", "ADMIN"] },
+        "blocked": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "referralCode",
+        "availableBalance",
+        "pendingBalance",
+        "totalEarnings",
+        "referralBonus",
+        "videosWatched",
+        "kycStatus",
+        "role",
+        "blocked",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VideoReel": {
+      "title": "VideoReel",
+      "description": "Vertical short video reel metadata managed by admins.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "creatorName": { "type": "string" },
+        "creatorHandle": { "type": "string" },
+        "category": { "type": "string" },
+        "assetKey": { "type": "string" },
+        "videoUrl": { "type": "string" },
+        "durationSeconds": { "type": "number" },
+        "rewardAmount": { "type": "number" },
+        "baseLikes": { "type": "number" },
+        "baseShares": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "description",
+        "creatorName",
+        "creatorHandle",
+        "category",
+        "assetKey",
+        "durationSeconds",
+        "rewardAmount",
+        "baseLikes",
+        "baseShares",
+        "active",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VideoLike": {
+      "title": "VideoLike",
+      "description": "Per-user like record for a video reel.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "videoId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "videoId", "createdAt"]
+    },
+    "FollowRelation": {
+      "title": "FollowRelation",
+      "description": "User following a creator handle.",
+      "type": "object",
+      "properties": {
+        "followerId": { "type": "string" },
+        "creatorHandle": { "type": "string" },
+        "creatorName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["followerId", "creatorHandle", "creatorName", "createdAt"]
+    },
+    "WatchClaim": {
+      "title": "WatchClaim",
+      "description": "Anti-duplicate watch completion claim keyed by {userId}_{videoId}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "videoId": { "type": "string" },
+        "videoTitle": { "type": "string" },
+        "watchedPercent": { "type": "number" },
+        "elapsedSeconds": { "type": "number" },
+        "requiredSeconds": { "type": "number" },
+        "rewardAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["PENDING_VERIFICATION", "VERIFIED", "FRAUD_FLAGGED", "REJECTED"] },
+        "deviceFingerprint": { "type": "string" },
+        "reviewNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "videoId",
+        "videoTitle",
+        "watchedPercent",
+        "elapsedSeconds",
+        "requiredSeconds",
+        "rewardAmount",
+        "status",
+        "deviceFingerprint",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "One referral bonus claim per newly joined user (doc ID = referredUserId).",
+      "type": "object",
+      "properties": {
+        "referredUserId": { "type": "string" },
+        "referredName": { "type": "string" },
+        "referrerCode": { "type": "string" },
+        "referrerUid": { "type": "string" },
+        "bonusAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["PENDING_REVIEW", "VERIFIED", "FLAGGED_FRAUD", "REJECTED"] },
+        "reviewNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "referredUserId",
+        "referredName",
+        "referrerCode",
+        "bonusAmount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "KycSubmission": {
+      "title": "KycSubmission",
+      "description": "Masked KYC verification record (never stores raw ID numbers).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "legalName": { "type": "string" },
+        "documentType": { "type": "string", "enum": ["PAN", "AADHAAR_MASKED", "PASSPORT", "DRIVING_LICENSE"] },
+        "maskedIdLast4": { "type": "string" },
+        "panLast4": { "type": "string" },
+        "documentUriRef": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING_VERIFICATION", "VERIFIED", "REJECTED"] },
+        "reviewNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "legalName",
+        "documentType",
+        "maskedIdLast4",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WithdrawalRequest": {
+      "title": "WithdrawalRequest",
+      "description": "Payout request with server-verified 10% withdrawal fee and explicit demo simulation label.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "method": { "type": "string", "enum": ["UPI", "BANK_TRANSFER", "WALLET_PAYTM", "WALLET_PHONEPE"] },
+        "maskedDestination": { "type": "string" },
+        "accountHolderName": { "type": "string" },
+        "grossAmount": { "type": "number" },
+        "feePercent": { "type": "number" },
+        "feeAmount": { "type": "number" },
+        "netAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["PENDING_REVIEW", "SIMULATED_PAYOUT_COMPLETED", "REJECTED"] },
+        "providerStatus": { "type": "string", "enum": ["AWAITING_PROVIDER_CONFIRMATION", "DEMO_SIMULATED", "REJECTED_BY_REVIEW"] },
+        "payoutMode": { "type": "string", "enum": ["SIMULATED_DEMO"] },
+        "reviewNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "method",
+        "maskedDestination",
+        "accountHolderName",
+        "grossAmount",
+        "feePercent",
+        "feeAmount",
+        "netAmount",
+        "status",
+        "providerStatus",
+        "payoutMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Immutable financial transaction ledger entry created only by admins/server.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["VIDEO_REWARD", "REFERRAL_BONUS", "WITHDRAWAL_REQUEST", "WITHDRAWAL_FEE", "ADJUSTMENT"] },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "amount": { "type": "number" },
+        "creditFlag": { "type": "boolean" },
+        "referenceId": { "type": "string" },
+        "status": { "type": "string", "enum": ["VERIFIED", "SIMULATED_DEMO", "PENDING", "REJECTED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "type",
+        "title",
+        "subtitle",
+        "amount",
+        "creditFlag",
+        "referenceId",
+        "status",
+        "createdAt"
+      ]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "User notification record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "category": { "type": "string", "enum": ["REWARD", "REFERRAL", "WALLET", "KYC", "SYSTEM"] },
+        "readFlag": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "body", "category", "readFlag", "createdAt", "updatedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Customer support inquiry submitted by a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "IN_REVIEW", "RESOLVED"] },
+        "adminReply": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userEmail", "subject", "message", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin UID allowlist."
+    },
+    "/appConfig/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Platform reward config and available funding pool."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles and protected wallet balance fields."
+    },
+    "/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoReel" },
+      "description": "Short vertical Reels catalog."
+    },
+    "/videos/{videoId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/VideoLike" },
+      "description": "Per-user video likes."
+    },
+    "/follows/{followId}": {
+      "schema": { "$ref": "#/entities/FollowRelation" },
+      "description": "Per-user creator follow relations."
+    },
+    "/watchClaims/{claimId}": {
+      "schema": { "$ref": "#/entities/WatchClaim" },
+      "description": "Server-verifiable video completion claims."
+    },
+    "/referrals/{referredUserId}": {
+      "schema": { "$ref": "#/entities/ReferralRecord" },
+      "description": "Referral attribution records (1 per new user)."
+    },
+    "/kycSubmissions/{userId}": {
+      "schema": { "$ref": "#/entities/KycSubmission" },
+      "description": "Masked KYC verification submissions."
+    },
+    "/withdrawals/{withdrawalId}": {
+      "schema": { "$ref": "#/entities/WithdrawalRequest" },
+      "description": "Withdrawal requests with 10% fee enforcement."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "Immutable wallet transaction ledger."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "User notification inbox."
+    },
+    "/supportTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "User support tickets."
+    }
+  }
+}

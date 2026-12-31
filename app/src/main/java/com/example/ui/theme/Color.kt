@@ -2,54 +2,33 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Primary brand blues — trustworthy, calm, accessible
-val CobaltPrimary = Color(0xFF0F4C81)
-val CobaltDark = Color(0xFF0A355C)
-val RoyalBlue = Color(0xFF1D6FD6)
-val SkyCyan = Color(0xFF0EA5E9)
-val IceBlueContainer = Color(0xFFE6F1FC)
-val SoftBlueTint = Color(0xFFF2F7FC)
-val MistBackground = Color(0xFFF6F9FD)
-val PureWhite = Color(0xFFFFFFFF)
-val SlateOutline = Color(0xFFD0DCEB)
-val SlateOutlineVariant = Color(0xFFE3ECF5)
+// Core Obsidian-Midnight Luxe Dark Surfaces
+val ObsidianBackground = Color(0xFF0B0E15)
+val MidnightSurface = Color(0xFF131826)
+val SlateCard = Color(0xFF1A2133)
+val ElevatedCard = Color(0xFF222B42)
+val CardBorder = Color(0xFF2A344D)
 
-val InkPrimary = Color(0xFF0E1D2F)
-val InkSecondary = Color(0xFF475B73)
+// Vibrant Reels + Fintech Accent Palette
+val CoralRose = Color(0xFFFF3E6C)
+val CoralRoseDark = Color(0xFF4C0D20)
+val CoralGlow = Color(0xFFFF6B8E)
 
-// Dark theme counterparts
-val SkyPrimaryDark = Color(0xFF8CC5FF)
-val NavySurfaceDark = Color(0xFF0B1623)
-val NavyContainerDark = Color(0xFF142436)
-val NavyCardDark = Color(0xFF1A2D42)
-val LightBlueInkDark = Color(0xFFE6F0FB)
-val MutedBlueInkDark = Color(0xFFA9BDD4)
+val EmeraldMint = Color(0xFF00E096)
+val EmeraldDark = Color(0xFF053827)
 
-// Semantic concern-level colors (with strong foreground contrast)
-val HighConcernBgLight = Color(0xFFFEE2E2)
-val HighConcernFgLight = Color(0xFF991B1B)
-val HighConcernBorderLight = Color(0xFFFCA5A5)
-val HighConcernBgDark = Color(0xFF451414)
-val HighConcernFgDark = Color(0xFFFECACA)
+val AmberGold = Color(0xFFFFB800)
+val AmberDark = Color(0xFF423003)
 
-val MediumConcernBgLight = Color(0xFFFEF3C7)
-val MediumConcernFgLight = Color(0xFF92400E)
-val MediumConcernBorderLight = Color(0xFFFCD34D)
-val MediumConcernBgDark = Color(0xFF3E2908)
-val MediumConcernFgDark = Color(0xFFFDE68A)
+val VioletSpark = Color(0xFF8B5CF6)
+val VioletDark = Color(0xFF2B1B54)
 
-val LowerConcernBgLight = Color(0xFFD1FAE5)
-val LowerConcernFgLight = Color(0xFF065F46)
-val LowerConcernBorderLight = Color(0xFF6EE7B7)
-val LowerConcernBgDark = Color(0xFF0A3327)
-val LowerConcernFgDark = Color(0xFFA7F3D0)
+val SkyInfo = Color(0xFF38BDF8)
+val SkyDark = Color(0xFF0B3247)
 
-// Guide accent tints
-val UpiBlueAccent = Color(0xFF1565C0)
-val UpiBlueBg = Color(0xFFE3F2FD)
-val TradingTealAccent = Color(0xFF0E7490)
-val TradingTealBg = Color(0xFFE0F7FA)
-val TeenIndigoAccent = Color(0xFF3949AB)
-val TeenIndigoBg = Color(0xFFE8EAF6)
-val UrgentRed = Color(0xFFB91C1C)
-val UrgentRedBg = Color(0xFFFEF2F2)
+// Semantic Status & Text Colors
+val DangerRed = Color(0xFFFF4D4F)
+val DangerDark = Color(0xFF451416)
+val TextPrimary = Color(0xFFF8FAFC)
+val TextSecondary = Color(0xFF94A3B8)
+val TextMuted = Color(0xFF64748B)

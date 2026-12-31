@@ -1,6 +1,6 @@
 {
-  "name": "Remix SafeBuddy AI",
-  "description": "Beginner-friendly scam checker and online safety guide powered by AI.",
+  "name": "EarnView AI",
+  "description": "Vertical short-video earning app with Reels feed, verified watch rewards, referrals, wallet withdrawals, KYC, and admin dashboard.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

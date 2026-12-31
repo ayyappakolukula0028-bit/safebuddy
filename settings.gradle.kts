@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "SafeBuddy AI"
+rootProject.name = "EarnView AI"
 
 include(":app")

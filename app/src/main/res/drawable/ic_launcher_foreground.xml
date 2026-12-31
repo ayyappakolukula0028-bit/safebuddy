@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/safebuddy_launcher_icon_1798682883177"
+        android:drawable="@drawable/earnview_launcher_icon_1798687087837"
         android:gravity="center" />
 </layer-list>
