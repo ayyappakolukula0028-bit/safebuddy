@@ -1,0 +1,8 @@
+{
+  "name": "Remix SafeBuddy AI",
+  "description": "Beginner-friendly scam checker and online safety guide powered by AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
